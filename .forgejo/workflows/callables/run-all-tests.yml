@@ -10,6 +10,7 @@ on:
       project:
         default: 'koha-testing-workflow'
         type: string
+  workflow_dispatch:
 
 jobs:
   run-all-tests:

@@ -10,6 +10,7 @@ on:
       project:
         default: 'koha-build-workflow'
         type: string
+  workflow_dispatch:
 
 jobs:
   create-build:

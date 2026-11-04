@@ -7,7 +7,8 @@
 #name: Fully test, build, and publish Koha code
 
 #on:
-#  workflow_call
+#  workflow_call:
+#  workflow dispatch:
 
 #jobs:
   #spawn-all-tests:
