@@ -92,13 +92,13 @@ jobs:
              set -x
              export FORGEJO_REPOSITORY_NAME="$(echo "${{ env.FORGEJO_REPOSITORY }}" | sed 's:.*/::')"
 
-             for FILE in ./*.deb; do
-                 echo -ne "[INFO]\tPublishing $FILE at $FORGEJO_REPOSITORY_OWNER/$FORGEJO_REPOSITORY_NAME with component $FORGEJO_REF_NAME\n"
+             for DEB_PKG_NAME in ./*.deb; do
+                 echo -ne "[INFO]\tPublishing $DEB_PKG_NAME at $FORGEJO_REPOSITORY_OWNER/$FORGEJO_REPOSITORY_NAME with component $FORGEJO_REF_NAME\n"
 
-                 curl -X PUT -f \
+                 curl -X PUT -s -L -o'/dev/null' -w '%{http_code}\n' -f \
                      --user "git:${{ secrets.PACKAGING_TOKEN }}" \
-                     --upload-file "$FILE" \
-                     "${{ env.FORGEJO_SERVER_URL }}/api/packages/$FORGEJO_REPOSITORY_OWNER/debian/pool/$FORGEJO_REPOSITORY_NAME/$FORGEJO_REF_NAME/upload" >/dev/null
+                     --upload-file "$DEB_PKG_NAME" \
+                     "${{ env.FORGEJO_SERVER_URL }}/api/packages/$FORGEJO_REPOSITORY_OWNER/debian/pool/$FORGEJO_REPOSITORY_NAME/$FORGEJO_REF_NAME/upload"
 
                 echo -ne "[INFO]\tDone\n"
              done

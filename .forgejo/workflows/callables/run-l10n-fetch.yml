@@ -43,7 +43,7 @@ jobs:
              set -x
 
              ## fetch the path of the package to download
-             curl -sL https://debian.koha-community.org/koha/dists/${{ env.KOHA_VERSION }}/main/binary-${{ inputs.arch }}/Packages | \
+             curl -s -L -f "https://debian.koha-community.org/koha/dists/${{ env.KOHA_VERSION }}/main/binary-${{ inputs.arch }}/Packages" | \
              awk '
                /^Package:[[:blank:]]*koha-l10n$/ { found_it=1; next }
                /^$/ { found_it=0 }
@@ -53,7 +53,7 @@ jobs:
                  exit
                }
              ' \
-             >"${{ env.L10N_TMP }}/koha-l10n-pool-path.txt"
+             >> ${{ env.L10N_TMP }}/koha-l10n-pool-path.txt
 
              export KOHA_L10N_POOL_PATH="$(cat ${{ env.L10N_TMP }}/koha-l10n-pool-path.txt)"
              echo KOHA_L10N_POOL_PATH="$KOHA_L10N_POOL_PATH" >> ${{ env.FORGEJO_ENV }}
@@ -89,16 +89,33 @@ jobs:
           name: ${{ inputs.project }}-debs
       - run: |
              set -x
+             export L10N_TMP="$(mktemp -d -p /tmp l10n-tmp-XXXXXX)"
+             echo L10N_TMP="$L10N_TMP" >> ${{ env.FORGEJO_ENV }}
+      - run: |
+             set -x
+             export DEB_PKG_NAME="$(ls -1 *.deb | head -1)"
              export FORGEJO_REPOSITORY_NAME="$(echo "${{ env.FORGEJO_REPOSITORY }}" | sed 's:.*/::')"
              [ "$FORGEJO_REPOSITORY_NAME" = "koha-l10n" ] && export FORGEJO_REPOSITORY_NAME="Koha"
 
-             for FILE in ./*.deb; do
-                 echo -ne "[INFO]\tPublishing $FILE at $FORGEJO_REPOSITORY_OWNER/$FORGEJO_REPOSITORY_NAME with component $FORGEJO_REF_NAME\n"
+             echo -ne "[INFO]\tPublishing $DEB_PKG_NAME at $FORGEJO_REPOSITORY_OWNER/$FORGEJO_REPOSITORY_NAME with component $FORGEJO_REF_NAME\n"
 
-                 curl -X PUT -f \
-                     --user "git:${{ secrets.PACKAGING_TOKEN }}" \
-                     --upload-file "$FILE" \
-                     "${{ env.FORGEJO_SERVER_URL }}/api/packages/$FORGEJO_REPOSITORY_OWNER/debian/pool/$FORGEJO_REPOSITORY_NAME/$FORGEJO_REF_NAME/upload" >/dev/null
+             curl -X PUT -s -L -o'/dev/null' -w '%{http_code}\n' \
+                 --user "git:${{ secrets.PACKAGING_TOKEN }}" \
+                 --upload-file "${DEB_PKG_NAME}" \
+                 "${{ env.FORGEJO_SERVER_URL }}/api/packages/$FORGEJO_REPOSITORY_OWNER/debian/pool/$FORGEJO_REPOSITORY_NAME/$FORGEJO_REF_NAME/upload" \
+                 >> ${{ env.L10N_TMP }}/koha-l10n-put-response-code.txt
 
-                echo -ne "[INFO]\tDone\n"
-             done
+             export KOHA_L10N_PUT_RESPONSE_CODE="$(cat ${{ env.L10N_TMP }}/koha-l10n-put-response-code.txt)"
+             echo KOHA_L10N_PUT_RESPONSE_CODE="$KOHA_L10N_PUT_RESPONSE_CODE" >> ${{ env.FORGEJO_ENV }}
+      - run: |
+             set -x
+             if [[ "$KOHA_L10N_PUT_RESPONSE_CODE" == "201" ]] || [[ "$KOHA_L10N_PUT_RESPONSE_CODE" == "409" ]]; then
+                 echo -ne "[INFO]\tDone\n"
+                 exit 0
+             else
+                 exit 1
+             fi
+      - run: |
+             set -x
+             [ -d "${{ env.L10N_TMP }}" ] && rm -rfv "${{ env.L10N_TMP }}"
+        if: success() || failure()
