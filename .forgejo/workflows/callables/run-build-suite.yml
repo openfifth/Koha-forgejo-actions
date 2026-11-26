@@ -7,89 +7,70 @@ on:
       arch:
         default: 'amd64'
         type: string
-      project:
+      os_version_codename:
+        default: 'trixie'
+        type: string
+      project_id:
         default: 'koha-build-workflow'
+        type: string
+      project_description:
+        default: 'Koha-dpkg-docker suite'
         type: string
   workflow_dispatch:
 
 jobs:
   create-build:
-    name: ${{ inputs.project }} - Run build suite
+    name: 'Build suite: Execute k.d.d'
     runs-on:
-      - bare-metal
+      - lxc
+      - ${{ inputs.os_version_codename }}
       - ${{ inputs.arch }}
     if: ${{ !cancelled() && (!join(needs.*.result, ',') || contains(join(needs.*.result, ','), 'success')) }}
     steps:
-      - uses: https://data.forgejo.org/actions/checkout@v6
-      - run: |
-             set -x
-             export HELPER_SCRIPT="$(mktemp -d -p /tmp helper-script-XXXXXX)"
-             echo HELPER_SCRIPT="$HELPER_SCRIPT" >> ${{ env.FORGEJO_ENV }}
-      - run: |
-             set -x
-             export DEBS_OUT="$(mktemp -d -p /tmp debs-out-XXXXXX)"
-             echo DEBS_OUT="$DEBS_OUT" >> ${{ env.FORGEJO_ENV }}
-      - run: |
-             set -x
-             export KOHA_AUTO_VERSION="$(perl -I. -MKoha -le 'print $Koha::VERSION' | cut -b 1-5)"
-
-             # unsupported versions
-             [[ "$KOHA_AUTO_VERSION" == *".06"* ]] && KOHA_AUTO_VERSION="unstable"
-             [[ "$KOHA_AUTO_VERSION" == *".12"* ]] && KOHA_AUTO_VERSION="unstable"
-
-             [ -z "$KOHA_VERSION" ] && KOHA_VERSION="$KOHA_AUTO_VERSION"
-             echo KOHA_VERSION="$KOHA_VERSION" >> ${{ env.FORGEJO_ENV }}
-      - run: |
-             set -x
-             [ -z "$KDD_BRANCH" ] && KDD_BRANCH="${{ env.KOHA_VERSION }}"
-             export KDD_BRANCH="$KDD_BRANCH"
-             echo KDD_BRANCH="$KDD_BRANCH" >> ${{ env.FORGEJO_ENV }}
-      - run: |
-             set -x
-             [ -z "$KDD_IMAGE" ] && KDD_IMAGE="${{ env.KOHA_VERSION }}"
-             export KDD_IMAGE="$KDD_IMAGE"
-             echo KDD_IMAGE="$KDD_IMAGE" >> ${{ env.FORGEJO_ENV }}
-      - run: |
-             set -x
+      - name: Clone Koha to workspace directory
+        uses: https://data.forgejo.org/actions/checkout@v6
+      - name: Install Docker CE
+        uses: https://forgejo.openfifth.co.uk/openfifth/Forgejo-act-composites/install_docker_ce@trunk
+      - name: Initialise k.d.d environment
+        uses: https://forgejo.openfifth.co.uk/openfifth/Forgejo-act-composites/init_kdd_env@trunk
+      - name: Run k.d.d and generate deb artefacts
+        run: |
+             set -ex
              curl -o "${{ env.HELPER_SCRIPT }}/koha_build_runner.pl" -f \
                  "https://forgejo.openfifth.co.uk/openfifth/koha-dpkg-docker/raw/branch/unstable/jenkins_config/koha_build_runner.pl?inline=false"
-      - run: |
-             set -x
 
              perl "${{ env.HELPER_SCRIPT }}/koha_build_runner.pl" \
-                 --initial-docker-cleanup \
                  --warmup-timeout 1200 \
-                 --force-cleanup \
                  --verbose
         timeout-minutes: 120
-      - uses: https://data.forgejo.org/forgejo/upload-artifact@v4
+      - name: Gather debs from k.d.d run
+        uses: https://data.forgejo.org/forgejo/upload-artifact@v4
         with:
-          name: ${{ inputs.project }}-debs
+          name: ${{ inputs.project_id }}-debs
           path: |
                 ${{ env.DEBS_OUT }}/koha-debs-manifest.json
                 ${{ env.DEBS_OUT }}/*.deb
         if: success() || failure()
-      - run: |
-             set -x
-             [ -d "${{ env.HELPER_SCRIPT }}" ] && rm -rfv "${{ env.HELPER_SCRIPT }}"
-             [ -d "${{ env.DEBS_OUT }}" ] && rm -rfv "${{ env.DEBS_OUT }}"
-        if: success() || failure()
 
   publish-build:
-    name: ${{ inputs.project }} - Publish artifacts from build
+    name: 'Build suite: Publish artifacts from build'
     runs-on:
-      - bare-metal
+      - lxc
+      - ${{ inputs.os_version_codename }}
       - ${{ inputs.arch }}
     needs:
       - create-build
     if: ${{ !cancelled() && (needs.create-build.result == 'success' || needs.create-build.result == 'failure') }}
     steps:
-      - uses: https://data.forgejo.org/actions/checkout@v6
-      - uses: https://data.forgejo.org/forgejo/download-artifact@v4
+      - name: Clone Koha to workspace directory
+        uses: https://data.forgejo.org/actions/checkout@v6
+      - name: Download debs from k.d.d execution job
+        uses: https://data.forgejo.org/forgejo/download-artifact@v4
         with:
-          name: ${{ inputs.project }}-debs
-      - run: |
-             set -x
+          name: ${{ inputs.project_id }}-debs
+      - name: Ingest deb packages into Forgejo storage
+        run: |
+             set -ex
              export FORGEJO_REPOSITORY_NAME="$(echo "${{ env.FORGEJO_REPOSITORY }}" | sed 's:.*/::')"
 
              for DEB_PKG_NAME in ./*.deb; do
