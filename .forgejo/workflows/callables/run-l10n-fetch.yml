@@ -22,8 +22,7 @@ jobs:
   fetch-pkg:
     name: 'Koha-l10n fetch suite: Download packages from Community'
     runs-on:
-      - lxc
-      - ${{ inputs.os_version_codename }}
+      - lxc/${{ inputs.os_version_codename }}
       - ${{ inputs.arch }}
     if: ${{ !cancelled() && (!join(needs.*.result, ',') || contains(join(needs.*.result, ','), 'success')) }}
     steps:
@@ -68,7 +67,7 @@ jobs:
   publish-pkg:
     name: 'Koha-l10n fetch suite: Publish fetched artefacts'
     runs-on:
-      - lxc
+      - lxc/${{ inputs.os_version_codename }}
       - ${{ inputs.arch }}
     needs:
       - fetch-pkg

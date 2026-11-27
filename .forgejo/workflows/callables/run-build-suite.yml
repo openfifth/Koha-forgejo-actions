@@ -22,8 +22,7 @@ jobs:
   create-build:
     name: 'Build suite: Execute k.d.d'
     runs-on:
-      - lxc
-      - ${{ inputs.os_version_codename }}
+      - lxc/${{ inputs.os_version_codename }}
       - ${{ inputs.arch }}
     if: ${{ !cancelled() && (!join(needs.*.result, ',') || contains(join(needs.*.result, ','), 'success')) }}
     steps:
@@ -55,8 +54,7 @@ jobs:
   publish-build:
     name: 'Build suite: Publish artifacts from build'
     runs-on:
-      - lxc
-      - ${{ inputs.os_version_codename }}
+      - lxc/${{ inputs.os_version_codename }}
       - ${{ inputs.arch }}
     needs:
       - create-build

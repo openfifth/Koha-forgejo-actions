@@ -22,8 +22,7 @@ jobs:
   run-light-tests:
     name: 'Light test suite: Execute k.t.d'
     runs-on:
-      - lxc
-      - ${{ inputs.os_version_codename }}
+      - lxc/${{ inputs.os_version_codename }}
       - ${{ inputs.arch }}
     if: ${{ !cancelled() && (!join(needs.*.result, ',') || contains(join(needs.*.result, ','), 'success')) }}
     steps:
@@ -63,8 +62,7 @@ jobs:
   analyse-light-tests:
     name: 'Light test suite: Analyse and present k.t.d taps'
     runs-on:
-      - lxc
-      - ${{ inputs.os_version_codename }}
+      - lxc/${{ inputs.os_version_codename }}
       - ${{ inputs.arch }}
     needs:
       - run-light-tests
