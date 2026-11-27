@@ -4,9 +4,6 @@ name: Run light test suite on Koha code
 on:
   workflow_call:
     inputs:
-      arch:
-        default: 'amd64'
-        type: string
       os_version_codename:
         default: 'trixie'
         type: string
@@ -23,7 +20,6 @@ jobs:
     name: 'Light test suite: Execute k.t.d'
     runs-on:
       - lxc/${{ inputs.os_version_codename }}
-      - ${{ inputs.arch }}
     if: ${{ !cancelled() && (!join(needs.*.result, ',') || contains(join(needs.*.result, ','), 'success')) }}
     steps:
       - name: Clone Koha to workspace directory
@@ -63,7 +59,6 @@ jobs:
     name: 'Light test suite: Analyse and present k.t.d taps'
     runs-on:
       - lxc/${{ inputs.os_version_codename }}
-      - ${{ inputs.arch }}
     needs:
       - run-light-tests
     if: ${{ !cancelled() && (needs.run-light-tests.result == 'success' || needs.run-light-tests.result == 'failure') }}

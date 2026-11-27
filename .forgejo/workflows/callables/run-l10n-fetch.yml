@@ -4,9 +4,6 @@ name: Fetch the correct Koha-l10n package from upstream
 on:
   workflow_call:
     inputs:
-      arch:
-        default: 'amd64'
-        type: string
       os_version_codename:
         default: 'trixie'
         type: string
@@ -23,7 +20,6 @@ jobs:
     name: 'Koha-l10n fetch suite: Download packages from Community'
     runs-on:
       - lxc/${{ inputs.os_version_codename }}
-      - ${{ inputs.arch }}
     if: ${{ !cancelled() && (!join(needs.*.result, ',') || contains(join(needs.*.result, ','), 'success')) }}
     steps:
       - name: Clone Koha to workspace directory
@@ -35,7 +31,7 @@ jobs:
              set -ex
 
              ## fetch the path of the package to download
-             curl -f -s -S -L "https://debian.koha-community.org/koha/dists/$KOHA_VERSION/main/binary-${{ inputs.arch }}/Packages" | \
+             curl -f -s -S -L "https://debian.koha-community.org/koha/dists/$KOHA_VERSION/main/binary-${{ env.ARCH }}/Packages" | \
                  awk '
                  /^Package:[[:blank:]]*koha-l10n$/ { found_it=1; next }
                  /^$/ { found_it=0 }
@@ -68,7 +64,6 @@ jobs:
     name: 'Koha-l10n fetch suite: Publish fetched artefacts'
     runs-on:
       - lxc/${{ inputs.os_version_codename }}
-      - ${{ inputs.arch }}
     needs:
       - fetch-pkg
     if: ${{ !cancelled() && (needs.fetch-pkg.result == 'success' || needs.fetch-pkg.result == 'failure') }}

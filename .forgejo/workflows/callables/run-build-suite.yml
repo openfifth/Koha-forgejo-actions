@@ -4,9 +4,6 @@ name: Run build against Koha code
 on:
   workflow_call:
     inputs:
-      arch:
-        default: 'amd64'
-        type: string
       os_version_codename:
         default: 'trixie'
         type: string
@@ -23,7 +20,6 @@ jobs:
     name: 'Build suite: Execute k.d.d'
     runs-on:
       - lxc/${{ inputs.os_version_codename }}
-      - ${{ inputs.arch }}
     if: ${{ !cancelled() && (!join(needs.*.result, ',') || contains(join(needs.*.result, ','), 'success')) }}
     steps:
       - name: Clone Koha to workspace directory
@@ -55,7 +51,6 @@ jobs:
     name: 'Build suite: Publish artifacts from build'
     runs-on:
       - lxc/${{ inputs.os_version_codename }}
-      - ${{ inputs.arch }}
     needs:
       - create-build
     if: ${{ !cancelled() && (needs.create-build.result == 'success' || needs.create-build.result == 'failure') }}
