@@ -50,7 +50,8 @@ jobs:
       - name: Fetch the Koha-l10n package from the divined URL
         run: |
              set -ex
-             wget -qP"${{ env.DEBS_OUT }}" "${{ env.KOHA_L10N_POOL_BASEURL }}/${{ env.KOHA_L10N_POOL_PATH }}"
+
+             curl -f -s -S -L --output-dir "${{ env.DEBS_OUT }}" -O "${{ env.KOHA_L10N_POOL_BASEURL }}/${{ env.KOHA_L10N_POOL_PATH }}"
         timeout-minutes: 120
       - name: Gather artefacts from koha-l10n fetch
         uses: https://data.forgejo.org/forgejo/upload-artifact@v4
@@ -66,7 +67,7 @@ jobs:
       - lxc/${{ inputs.os_version_codename }}
     needs:
       - fetch-pkg
-    if: ${{ !cancelled() && (needs.fetch-pkg.result == 'success' || needs.fetch-pkg.result == 'failure') }}
+    if: ${{ !cancelled() && needs.fetch-pkg.result == 'success' }}
     steps:
       - name: Clone Koha to workspace directory
         uses: https://data.forgejo.org/actions/checkout@v6

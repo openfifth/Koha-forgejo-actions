@@ -53,7 +53,7 @@ jobs:
       - lxc/${{ inputs.os_version_codename }}
     needs:
       - create-build
-    if: ${{ !cancelled() && (needs.create-build.result == 'success' || needs.create-build.result == 'failure') }}
+    if: ${{ !cancelled() && needs.create-build.result == 'success' }}
     steps:
       - name: Clone Koha to workspace directory
         uses: https://data.forgejo.org/actions/checkout@v6
