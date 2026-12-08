@@ -31,7 +31,7 @@ jobs:
       - name: Run k.d.d and generate deb artefacts
         run: |
              set -ex
-             curl -o "${{ env.HELPER_SCRIPT }}/koha_build_runner.pl" -f \
+             curl -f -s -S -L -o "${{ env.HELPER_SCRIPT }}/koha_build_runner.pl" \
                  "https://forgejo.openfifth.co.uk/openfifth/koha-dpkg-docker/raw/branch/unstable/jenkins_config/koha_build_runner.pl?inline=false"
 
              perl "${{ env.HELPER_SCRIPT }}/koha_build_runner.pl" \
@@ -69,7 +69,7 @@ jobs:
              for DEB_PKG_NAME in ./*.deb; do
                  echo -ne "[INFO]\tPublishing $DEB_PKG_NAME at $FORGEJO_REPOSITORY_OWNER/$FORGEJO_REPOSITORY_NAME with component $FORGEJO_REF_NAME\n"
 
-                 curl -X PUT -s -L -o'/dev/null' -w '%{http_code}\n' -f \
+                 curl -X PUT -s -S -L -o'/dev/null' -w '%{http_code}\n' \
                      --user "git:${{ secrets.PACKAGING_TOKEN }}" \
                      --upload-file "$DEB_PKG_NAME" \
                      "${{ env.FORGEJO_SERVER_URL }}/api/packages/$FORGEJO_REPOSITORY_OWNER/debian/pool/$FORGEJO_REPOSITORY_NAME/$FORGEJO_REF_NAME/upload"

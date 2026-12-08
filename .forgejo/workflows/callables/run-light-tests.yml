@@ -33,7 +33,7 @@ jobs:
              set -ex
 
              ## todo: forgejo_actions has custom code, mainline it
-             curl -f -s -S -L -o "${{ env.HELPER_SCRIPT }}/koha_tests_runner.pl" -f \
+             curl -f -s -S -L -o "${{ env.HELPER_SCRIPT }}/koha_tests_runner.pl" \
                  "https://forgejo.openfifth.co.uk/openfifth/jenkins-helper-scripts/raw/branch/forgejo_actions/koha_tests_runner.pl?inline=false"
 
              chown -R debian:debian "${{ env.SYNC_REPO }}"
