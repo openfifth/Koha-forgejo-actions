@@ -56,7 +56,7 @@ jobs:
       - name: Gather artefacts from koha-l10n fetch
         uses: https://data.forgejo.org/forgejo/upload-artifact@v4
         with:
-          name: ${{ inputs.project }}-debs
+          name: ${{ inputs.project_id }}-debs
           path: |
                 ${{ env.DEBS_OUT }}/*.deb
         if: success() || failure()
@@ -74,7 +74,7 @@ jobs:
       - name: Download Koha-l10n package from fetch job
         uses: https://data.forgejo.org/forgejo/download-artifact@v4
         with:
-          name: ${{ inputs.project }}-debs
+          name: ${{ inputs.project_id }}-debs
       - name: Initialise koha_l10n fetch environment
         uses: https://forgejo.openfifth.co.uk/openfifth/Forgejo-act-composites/init_koha_l10n_fetch_env@trunk
       - name: Ingest deb package into Forgejo storage
